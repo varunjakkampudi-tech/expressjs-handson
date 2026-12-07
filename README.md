@@ -10,14 +10,17 @@ Use a current Node.js LTS release and npm.
 
 ```sh
 npm ci
+
 npm start
+
+npm test
 ```
 
 Open `http://localhost:4004/` to see the route index. Set `PORT` before starting only if you need a different port. Stop the process with Ctrl+C.
 
 Start with [routing](topics/routing.js), follow [the MVC example](topics/mvc-pattern.js), then compare [the error-handling lesson](topics/error-handling.js) with the central handler in [server.js](server.js). The server mounts each lesson under `/api/<topic>` and handles unmatched requests after the routers.
 
-These examples teach isolated concepts. Keep the server on a trusted development network and use disposable credentials and files. The project has no automated test script.
+These examples teach isolated concepts. Keep the server on a trusted development network and use disposable credentials and files. Run `npm test` to exercise signup validation, request and response semantics, content negotiation, route discovery, and the not-found response through the local HTTP server.
 
 ## Topics
 
@@ -44,3 +47,5 @@ curl -X POST http://localhost:4004/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"aria@example.com","password":"password123"}'
 ```
+
+
