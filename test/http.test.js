@@ -52,7 +52,13 @@ test('signup rejects wrong types and ages below the minimum', async () => {
   assert.equal(wrongType.response.status, 400);
   assert.deepEqual(wrongType.body.errors, ['age must be a number']);
 });
-test('valid signup returns 201 with the submitted data', async () => {
+test('malformed JSON is rejected by the request parser', async () => {
+  const response = await fetch(`${baseUrl}/api/request-response/echo`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{' });
+  assert.equal(response.status, 400);
+  const body = await response.json();
+  assert.equal(typeof body.error, 'string');
+  assert.ok(body.error.length > 0);
+});test('valid signup returns 201 with the submitted data', async () => {
   const payload = { email: 'learner@example.com', age: 18 };
   const { response, body } = await jsonResponse('/api/validation/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
   assert.equal(response.status, 201);
@@ -77,4 +83,3 @@ test('unknown paths use the JSON 404 response', async () => {
   assert.equal(response.status, 404);
   assert.deepEqual(body, { error: 'Not found' });
 });
-
