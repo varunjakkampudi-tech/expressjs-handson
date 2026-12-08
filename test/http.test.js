@@ -56,9 +56,19 @@ test('malformed JSON is rejected by the request parser', async () => {
   const response = await fetch(`${baseUrl}/api/request-response/echo`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{' });
   assert.equal(response.status, 400);
   const body = await response.json();
-  assert.equal(typeof body.error, 'string');
-  assert.ok(body.error.length > 0);
-});test('valid signup returns 201 with the submitted data', async () => {
+  assert.deepEqual(body, { error: 'Invalid JSON request body' });
+});
+test('expected lesson errors preserve their client-facing status and message', async () => {
+  const { response, body } = await jsonResponse('/api/error-handling/boom');
+  assert.equal(response.status, 400);
+  assert.deepEqual(body, { error: 'Something went wrong on purpose' });
+});
+test('unexpected async lesson errors use the shared generic JSON response', async () => {
+  const { response, body } = await jsonResponse('/api/error-handling/boom-async');
+  assert.equal(response.status, 500);
+  assert.deepEqual(body, { error: 'Internal Server Error' });
+});
+test('valid signup returns 201 with the submitted data', async () => {
   const payload = { email: 'learner@example.com', age: 18 };
   const { response, body } = await jsonResponse('/api/validation/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
   assert.equal(response.status, 201);
