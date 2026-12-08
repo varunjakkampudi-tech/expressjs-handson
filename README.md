@@ -18,7 +18,7 @@ npm test
 
 Open `http://localhost:4004/` to see the route index. Set `PORT` before starting only if you need a different port. Stop the process with Ctrl+C.
 
-Start with [routing](topics/routing.js), follow [the MVC example](topics/mvc-pattern.js), then compare [the error-handling lesson](topics/error-handling.js) with the central handler in [server.js](server.js). The server mounts each lesson under `/api/<topic>` and handles unmatched requests after the routers.
+Start with [routing](topics/routing.js), follow [the MVC example](topics/mvc-pattern.js), then compare [the error-handling lesson](topics/error-handling.js) with the central handler in [server.js](server.js). The server mounts each lesson under `/api/<topic>` and handles unmatched requests after the routers. The shared error middleware returns a stable malformed-JSON response and never sends internal 5xx details to the client.
 
 These examples teach isolated concepts. Keep the server on a trusted development network and use disposable credentials and files. Run `npm test` to exercise signup validation, request and response semantics, content negotiation, route discovery, and the not-found response through the local HTTP server.
 

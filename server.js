@@ -31,8 +31,24 @@ for (const [name, modulePath] of topics) {
 // Fallback 404 + central error handler for anything not caught by a topic router
 app.use((req, res) => res.status(404).json({ error: "Not found" }));
 app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(err.status || 500).json({ error: err.message || "Internal Server Error" });
+  if (res.headersSent) return next(err);
+
+  const requestedStatus = err.status ?? err.statusCode;
+  const status = Number.isInteger(requestedStatus) && requestedStatus >= 400 && requestedStatus <= 599
+    ? requestedStatus
+    : 500;
+
+  // Server errors stay generic in the response. Do not log raw errors or request bodies in this lab.
+  if (status >= 500) {
+    console.error(`Express lesson request failed (${status})`);
+    return res.status(status).json({ error: "Internal Server Error" });
+  }
+  const message = err.type === "entity.parse.failed"
+    ? "Invalid JSON request body"
+    : typeof err.message === "string" && err.message
+      ? err.message
+      : "Request failed";
+  return res.status(status).json({ error: message });
 });
 
 app.listen(PORT, () => {

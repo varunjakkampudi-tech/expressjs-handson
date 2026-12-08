@@ -24,11 +24,5 @@ router.get("/boom-async", asyncHandler(async (req, res) => {
 // 404 for anything under this router that didn't match
 router.use((req, res) => res.status(404).json({ error: "Not found" }));
 
-// Central error handler — 4 params is what makes Express treat this as an error middleware
-router.use((err, req, res, next) => {
-  const status = err.status || 500;
-  console.error(`[error] ${status} ${err.message}`);
-  res.status(status).json({ error: err.message });
-});
-
+// next(error) skips the 404 and reaches the shared error middleware in server.js.
 module.exports = router;
