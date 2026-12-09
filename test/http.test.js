@@ -2,10 +2,14 @@
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const net = require('node:net');
+const { mkdtemp, readdir, realpath, rm } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const { dirname, join } = require('node:path');
 const { once } = require('node:events');
 const { after, before, test } = require('node:test');
 let serverProcess;
 let baseUrl;
+let uploadTemp;
 async function getFreePort() {
   const probe = net.createServer();
   probe.listen(0, '127.0.0.1');
@@ -16,8 +20,9 @@ async function getFreePort() {
 }
 before(async () => {
   const port = await getFreePort();
+  uploadTemp = await mkdtemp(join(await realpath(tmpdir()), "express-lesson-test-"));
   baseUrl = `http://127.0.0.1:${port}`;
-  serverProcess = spawn(process.execPath, ['server.js'], { cwd: process.cwd(), env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  serverProcess = spawn(process.execPath, ['server.js'], { cwd: process.cwd(), env: { ...process.env, PORT: String(port), TEMP: uploadTemp, TMP: uploadTemp, TMPDIR: uploadTemp }, stdio: ['ignore', 'pipe', 'pipe'] });
   let output = '';
   serverProcess.stdout.setEncoding('utf8').on('data', (chunk) => { output += chunk; });
   serverProcess.stderr.setEncoding('utf8').on('data', (chunk) => { output += chunk; });
@@ -30,7 +35,19 @@ before(async () => {
   serverProcess.kill();
   throw new Error(`Server did not become ready:\n${output}`);
 });
-after(() => { if (serverProcess && serverProcess.exitCode === null) serverProcess.kill(); });
+after(async () => {
+  if (serverProcess && serverProcess.exitCode === null && serverProcess.signalCode === null) {
+    const exited = once(serverProcess, 'exit');
+    serverProcess.kill();
+    await exited;
+  }
+  if (uploadTemp) {
+    const resolved = await realpath(uploadTemp);
+    assert.equal(dirname(resolved), await realpath(tmpdir()));
+    assert.match(resolved, /express-lesson-test-[\w]+$/);
+    await rm(resolved, { recursive: true });
+  }
+});
 async function jsonResponse(path, options) { const response = await fetch(`${baseUrl}${path}`, options); return { response, body: await response.json() }; }
 test('learner entry point lists all mounted topic routes', async () => {
   const { response, body } = await jsonResponse('/');
@@ -92,4 +109,41 @@ test('unknown paths use the JSON 404 response', async () => {
   const { response, body } = await jsonResponse('/not-a-topic');
   assert.equal(response.status, 404);
   assert.deepEqual(body, { error: 'Not found' });
+});
+
+
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ipz8AAAAASUVORK5CYII=', 'base64');
+function appendPng(form, field, filename) {
+  form.append(field, new Blob([png], { type: 'image/png' }), filename);
+}
+test('single upload returns metadata without creating a lasting temporary file', async () => {
+  const form = new FormData();
+  appendPng(form, 'file', 'sample.png');
+  const { response, body } = await jsonResponse('/api/upload/single', { method: 'POST', body: form });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await readdir(uploadTemp), []);
+  assert.deepEqual(body, { uploaded: { name: 'sample.png', size: png.length } });
+});
+test('multi-file uploads also return metadata without retaining a temporary copy', async () => {
+  const form = new FormData();
+  appendPng(form, 'files', 'first.png');
+  appendPng(form, 'files', 'second.png');
+  const { response, body } = await jsonResponse('/api/upload/multiple', { method: 'POST', body: form });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await readdir(uploadTemp), []);
+  assert.deepEqual(body, { uploaded: [
+    { name: 'first.png', size: png.length },
+    { name: 'second.png', size: png.length },
+  ] });
+});
+
+
+
+test('upload still rejects an oversized file at the existing limit', async () => {
+  const form = new FormData();
+  form.append('file', new Blob([Buffer.alloc(2 * 1024 * 1024 + 1)], { type: 'image/png' }), 'oversized.png');
+  const { response, body } = await jsonResponse('/api/upload/single', { method: 'POST', body: form });
+  assert.equal(response.status, 400);
+  assert.equal(body.error, 'File too large');
+  assert.deepEqual(await readdir(uploadTemp), []);
 });

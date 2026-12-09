@@ -22,6 +22,8 @@ Start with [routing](topics/routing.js), follow [the MVC example](topics/mvc-pat
 
 These examples teach isolated concepts. Keep the server on a trusted development network and use disposable credentials and files. Run `npm test` to exercise signup validation, request and response semantics, content negotiation, route discovery, and the not-found response through the local HTTP server.
 
+The [upload lesson](topics/file-upload.js) reads files only to return their names and byte counts. Files are held only in request memory, with a 2 MiB cap per file and up to five files in a multi-file request. No copy is saved to disk. The extension check is a teaching example, not production file validation.
+
 ## Topics
 
 | Endpoint | File | Topic |

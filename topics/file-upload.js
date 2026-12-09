@@ -2,11 +2,11 @@
 const express = require("express");
 const multer = require("multer");
 const path = require("path");
-const os = require("os");
 const router = express.Router();
 
 const upload = multer({
-  dest: os.tmpdir(),
+  // The demo only returns metadata; do not persist uploads.
+  storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024 }, // 2MB cap — always set a limit
   fileFilter(req, file, cb) {
     const allowed = [".png", ".jpg", ".jpeg", ".pdf"];
@@ -16,7 +16,7 @@ const upload = multer({
 
 router.post("/single", upload.single("file"), (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No file, or file type rejected" });
-  res.json({ uploaded: { name: req.file.originalname, size: req.file.size, tempPath: req.file.path } });
+  res.json({ uploaded: { name: req.file.originalname, size: req.file.size } });
 });
 
 router.post("/multiple", upload.array("files", 5), (req, res) => {
