@@ -16,7 +16,11 @@ npm start
 npm test
 ```
 
-Open `http://localhost:4004/` to see the route index. Set `PORT` before starting only if you need a different port. Stop the process with Ctrl+C.
+Open `http://127.0.0.1:4004/` to see the route index. The lab listens only on
+IPv4 loopback; do not expose these teaching routes or use real credentials.
+Set `PORT` to a number from 1 to 65535 for a different port, or to `0` to let
+the OS pick an available port. The server prints the assigned URL. Stop it
+with Ctrl+C.
 
 Start with [routing](topics/routing.js), follow [the MVC example](topics/mvc-pattern.js), then compare [the error-handling lesson](topics/error-handling.js) with the central handler in [server.js](server.js). The server mounts each lesson under `/api/<topic>` and handles unmatched requests after the routers. The shared error middleware returns a stable malformed-JSON response and never sends internal 5xx details to the client.
 
@@ -43,9 +47,9 @@ The [upload lesson](topics/file-upload.js) reads files only to return their name
 ## Try it
 
 ```bash
-curl http://localhost:4004/api/routing/users/42?verbose=true
+curl http://127.0.0.1:4004/api/routing/users/42?verbose=true
 
-curl -X POST http://localhost:4004/api/auth/login \
+curl -X POST http://127.0.0.1:4004/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"aria@example.com","password":"password123"}'
 ```
