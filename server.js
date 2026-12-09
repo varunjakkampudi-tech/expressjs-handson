@@ -1,7 +1,11 @@
 // Mounts one router per topic under /api/<topic-name>. Run: node server.js
+const { once } = require("node:events");
 const express = require("express");
 const app = express();
-const PORT = process.env.PORT || 4004;
+const HOST = "127.0.0.1";
+const DEFAULT_PORT = "4004";
+
+class InvalidPort extends Error {}
 
 const topics = [
   ["routing", "./topics/routing"],
@@ -51,7 +55,30 @@ app.use((err, req, res, next) => {
   return res.status(status).json({ error: message });
 });
 
-app.listen(PORT, () => {
-  console.log(`Express hands-on server: http://localhost:${PORT}`);
-  console.log("Try: curl http://localhost:4004/  (lists every topic endpoint)");
-});
+async function startServer(configuredPort = process.env.PORT ?? DEFAULT_PORT) {
+  if (typeof configuredPort !== "string" || !/^[0-9]{1,5}$/.test(configuredPort)) {
+    throw new InvalidPort("PORT must be a TCP port from 0 to 65535.");
+  }
+  const port = Number(configuredPort);
+  if (port > 65535) throw new InvalidPort("PORT must be a TCP port from 0 to 65535.");
+
+  // These examples deliberately use demo credentials and in-memory data.
+  const server = app.listen(port, HOST);
+  await once(server, "listening");
+  return server;
+}
+
+if (require.main === module) {
+  startServer().then((server) => {
+    const url = `http://${HOST}:${server.address().port}/`;
+    console.log(`Express hands-on server: ${url}`);
+    console.log(`Try: curl ${url}  (lists every topic endpoint)`);
+  }).catch((error) => {
+    console.error(error instanceof InvalidPort
+      ? error.message
+      : "Could not start the Express lesson server on the configured loopback port.");
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { startServer };
