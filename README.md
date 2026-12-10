@@ -2,7 +2,7 @@
 
 Runnable, topic-by-topic companion code for the [Express.js guide](https://varunjakkampudi-tech.github.io/training/expressjs.html) in the [Tech Learning Library](https://github.com/varunjakkampudi-tech/training).
 
-One Express app, one router file per topic, all mounted under `/api/<topic>`.
+One Express app, one router file per topic, all mounted under `/api/<topic>`. The [request-flow guide](docs/request-flow.md) shows which middleware runs, when it stops, and how to verify the resulting HTTP behavior.
 
 ## Run the local lab
 
@@ -10,10 +10,7 @@ Use a current Node.js LTS release and npm.
 
 ```sh
 npm ci
-
 npm start
-
-npm test
 ```
 
 Open `http://127.0.0.1:4004/` to see the route index. The lab listens only on
@@ -24,9 +21,15 @@ with Ctrl+C.
 
 Start with [routing](topics/routing.js), follow [the MVC example](topics/mvc-pattern.js), then compare [the error-handling lesson](topics/error-handling.js) with the central handler in [server.js](server.js). The server mounts each lesson under `/api/<topic>` and handles unmatched requests after the routers. The shared error middleware returns a stable malformed-JSON response and never sends internal 5xx details to the client.
 
-These examples teach isolated concepts. Keep the server on a trusted development network and use disposable credentials and files. Run `npm test` to exercise signup validation, request and response semantics, content negotiation, route discovery, and the not-found response through the local HTTP server.
+These examples teach isolated concepts. Keep the server on loopback and use disposable credentials and files.
 
 The [upload lesson](topics/file-upload.js) reads files only to return their names and byte counts. Files are held only in request memory, with a 2 MiB cap per file and up to five files in a multi-file request. No copy is saved to disk. The extension check is a teaching example, not production file validation.
+
+## Tests
+
+Run `npm test` from a second terminal or after stopping the lab. The tests start
+their own temporary loopback listeners and cover startup, signup validation,
+request and response semantics, content negotiation, uploads, and error responses.
 
 ## Topics
 
@@ -53,5 +56,3 @@ curl -X POST http://127.0.0.1:4004/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"aria@example.com","password":"password123"}'
 ```
-
-
