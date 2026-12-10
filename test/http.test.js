@@ -61,11 +61,25 @@ test('signup validates required fields and returns field errors', async () => {
   assert.equal(response.status, 400);
   assert.deepEqual(body.errors, ['email is required', 'age is required']);
 });
+test('signup returns a client error when the request has no body', async () => {
+  const { response, body } = await jsonResponse('/api/validation/signup', { method: 'POST' });
+  assert.equal(response.status, 400);
+  assert.deepEqual(body, { errors: ['Request body must be a JSON object'] });
+});
+test('signup requires a JSON object rather than an array', async () => {
+  const { response, body } = await jsonResponse('/api/validation/signup', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify([]),
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(body, { errors: ['Request body must be a JSON object'] });
+});
 test('signup rejects wrong types and ages below the minimum', async () => {
   const underage = await jsonResponse('/api/validation/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'learner@example.com', age: 12 }) });
   assert.equal(underage.response.status, 400);
   assert.deepEqual(underage.body.errors, ['age must be >= 13']);
-  const wrongType = await jsonResponse('/api/validation/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'learner@example.com', age: '18' }) });
+  const wrongType = await jsonResponse('/api/validation/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'learner@example.com', age: '12' }) });
   assert.equal(wrongType.response.status, 400);
   assert.deepEqual(wrongType.body.errors, ['age must be a number']);
 });
