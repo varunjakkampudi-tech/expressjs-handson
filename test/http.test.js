@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
-const net = require('node:net');
+const { createInterface } = require('node:readline');
 const { mkdtemp, readdir, realpath, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { dirname, join } = require('node:path');
@@ -10,30 +10,36 @@ const { after, before, test } = require('node:test');
 let serverProcess;
 let baseUrl;
 let uploadTemp;
-async function getFreePort() {
-  const probe = net.createServer();
-  probe.listen(0, '127.0.0.1');
-  await once(probe, 'listening');
-  const { port } = probe.address();
-  await new Promise((resolve, reject) => probe.close((error) => error ? reject(error) : resolve()));
-  return port;
-}
 before(async () => {
-  const port = await getFreePort();
-  uploadTemp = await mkdtemp(join(await realpath(tmpdir()), "express-lesson-test-"));
-  baseUrl = `http://127.0.0.1:${port}`;
-  serverProcess = spawn(process.execPath, ['server.js'], { cwd: process.cwd(), env: { ...process.env, PORT: String(port), TEMP: uploadTemp, TMP: uploadTemp, TMPDIR: uploadTemp }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let output = '';
-  serverProcess.stdout.setEncoding('utf8').on('data', (chunk) => { output += chunk; });
-  serverProcess.stderr.setEncoding('utf8').on('data', (chunk) => { output += chunk; });
-  const deadline = Date.now() + 5000;
-  while (Date.now() < deadline) {
-    if (serverProcess.exitCode !== null) throw new Error(`Server exited before listening:\n${output}`);
-    try { const response = await fetch(`${baseUrl}/`); if (response.ok) return; } catch {}
-    await new Promise((resolve) => setTimeout(resolve, 50));
+  uploadTemp = await mkdtemp(join(await realpath(tmpdir()), 'express-lesson-test-'));
+  serverProcess = spawn(process.execPath, ['server.js'], {
+    cwd: process.cwd(),
+    env: { ...process.env, PORT: '0', TEMP: uploadTemp, TMP: uploadTemp, TMPDIR: uploadTemp },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+
+  // Let the learner's actual CLI bind an ephemeral port. A probed-and-closed
+  // port is not reserved, and an HTTP response alone does not identify its owner.
+  const lines = createInterface({ input: serverProcess.stdout, crlfDelay: Infinity });
+  const cleanup = new AbortController();
+  const signal = AbortSignal.any([cleanup.signal, AbortSignal.timeout(5000)]);
+  serverProcess.stderr.resume();
+  try {
+    const [line] = await Promise.race([
+      once(lines, 'line', { signal }),
+      once(serverProcess, 'exit', { signal }).then(([code, exitSignal]) => {
+        throw new Error(`Express CLI exited before readiness (${exitSignal ?? code})`);
+      })
+    ]);
+    const ready = /^Express hands-on server: (http:\/\/127\.0\.0\.1:([0-9]+)\/)$/u.exec(line);
+    assert.ok(ready && Number(ready[2]) > 0, 'CLI must announce its bound loopback port');
+    baseUrl = new URL(ready[1]).origin;
+  } finally {
+    cleanup.abort();
+    lines.close();
+    // Continue draining child output for the lifetime of the integration tests.
+    serverProcess.stdout.resume();
   }
-  serverProcess.kill();
-  throw new Error(`Server did not become ready:\n${output}`);
 });
 after(async () => {
   if (serverProcess && serverProcess.exitCode === null && serverProcess.signalCode === null) {
