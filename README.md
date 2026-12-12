@@ -65,3 +65,22 @@ The negotiation example returns JSON for the weighted request above. Check
 If neither offered format is acceptable, this lab returns a **406** with a
 plain-text diagnostic, not a successful representation. See the
 [Express 5 response API](https://expressjs.com/en/5x/api/response/#resformat).
+
+
+### Revalidate a negotiated response
+
+1. Run the weighted request above and copy the response's entire `ETag` value,
+   including its quotation marks and any `W/` prefix.
+2. Run it again with the same `Accept` and add `-H 'If-None-Match: …'`, replacing
+   the ellipsis with that value. Expect **304** with no body; the client may
+   reuse the stored JSON. The response still includes `ETag` and `Vary: Accept`.
+3. Keep that JSON validator but switch to `-H 'Accept: text/plain'`. Expect
+   **200** with a text body and a different validator. A validator describes the
+   selected representation; it is not a version number for the URL itself.
+
+Here `Cache-Control: no-cache` permits storage but requires validation before
+reuse; it does not mean `no-store`. Express still builds the response to
+compute its validator in this lab: **304** saves the response-body transfer,
+not necessarily server work. This is a local HTTP exercise, not a CDN or
+authenticated caching policy. See [RFC 9110: If-None-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2)
+and [RFC 9111: response no-cache](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.4).

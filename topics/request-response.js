@@ -19,8 +19,10 @@ router.post("/echo", express.json(), (req, res) => {
 // Content negotiation — respond differently based on Accept header
 router.get("/negotiate", (req, res) => {
   res.format({
-    "text/plain": () => res.send("plain text response"),
-    "application/json": () => res.json({ response: "json" }),
+    // Storeable representations must be revalidated before reuse. Express
+    // generates the validator from the selected response and handles 304.
+    "text/plain": () => res.set("Cache-Control", "no-cache").send("plain text response"),
+    "application/json": () => res.set("Cache-Control", "no-cache").json({ response: "json" }),
     default: () => res.status(406).type("text/plain").send("Not Acceptable"),
   });
 });
