@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const { request } = require('node:http');
 const { createInterface } = require('node:readline');
 const { mkdtemp, readdir, realpath, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
@@ -142,6 +143,55 @@ test('content negotiation follows weights and varies on Accept', async () => {
     assert.deepEqual(type === 'application/json' ? await response.json() : await response.text(), body, accept);
   }
 });
+// Fetch can add request cache directives when an explicit validator is present.
+// Use raw HTTP here so the learner-supplied headers are the only cache inputs.
+async function negotiate(accept, validator, method = 'GET') {
+  const headers = { accept };
+  if (validator !== undefined) headers['if-none-match'] = validator;
+  return new Promise((resolve, reject) => {
+    const req = request(`${baseUrl}/api/request-response/negotiate`, { headers, method }, (res) => {
+      res.setEncoding('utf8');
+      let body = '';
+      res.on('data', (chunk) => { body += chunk; });
+      res.once('error', reject);
+      res.once('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+    });
+    req.once('error', reject);
+    req.setTimeout(3000, () => req.destroy(new Error('Negotiation request timed out')));
+    req.end();
+  });
+}
+
+test('negotiated GET revalidates the selected representation without retransmitting it', async () => {
+  const json = await negotiate('application/json');
+  assert.equal(json.status, 200);
+  assert.equal(json.headers['cache-control'], 'no-cache');
+  assert.match(json.headers.etag, /^(?:W\/)?"[^"]+"$/);
+  assert.deepEqual(JSON.parse(json.body), { response: 'json' });
+
+  const unchanged = await negotiate('application/json', json.headers.etag);
+  assert.equal(unchanged.status, 304);
+  assert.equal(unchanged.body, '');
+  assert.equal(unchanged.headers.etag, json.headers.etag);
+  assert.equal(unchanged.headers['cache-control'], 'no-cache');
+  assert.equal(unchanged.headers.vary, 'Accept');
+
+  const text = await negotiate('text/plain', json.headers.etag);
+  assert.equal(text.status, 200);
+  assert.equal(text.body, 'plain text response');
+  assert.notEqual(text.headers.etag, json.headers.etag);
+  assert.equal(text.headers['cache-control'], 'no-cache');
+
+  const head = await negotiate('text/plain', text.headers.etag, 'HEAD');
+  assert.equal(head.status, 304);
+  assert.equal(head.body, '');
+  assert.equal(head.headers.etag, text.headers.etag);
+
+  const unsupported = await negotiate('application/xml', json.headers.etag);
+  assert.equal(unsupported.status, 406);
+  assert.equal(unsupported.body, 'Not Acceptable');
+});
+
 test('unknown paths use the JSON 404 response', async () => {
   const { response, body } = await jsonResponse('/not-a-topic');
   assert.equal(response.status, 404);
