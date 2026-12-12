@@ -52,7 +52,16 @@ request and response semantics, content negotiation, uploads, and error response
 ```bash
 curl http://127.0.0.1:4004/api/routing/users/42?verbose=true
 
+curl -i http://127.0.0.1:4004/api/request-response/negotiate \
+  -H "Accept: text/plain;q=0.2, application/json;q=0.8"
+
 curl -X POST http://127.0.0.1:4004/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"aria@example.com","password":"password123"}'
 ```
+
+The negotiation example returns JSON for the weighted request above. Check
+`Vary: Accept`, which tells caches that the requested representation matters.
+If neither offered format is acceptable, this lab returns a **406** with a
+plain-text diagnostic, not a successful representation. See the
+[Express 5 response API](https://expressjs.com/en/5x/api/response/#resformat).

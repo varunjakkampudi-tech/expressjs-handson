@@ -125,6 +125,23 @@ test('content negotiation serves JSON, text, and 406 for unsupported media', asy
   const unsupported = await fetch(`${baseUrl}/api/request-response/negotiate`, { headers: { accept: 'application/xml' } });
   assert.equal(unsupported.status, 406); assert.equal(await unsupported.text(), 'Not Acceptable');
 });
+test('content negotiation follows weights and varies on Accept', async () => {
+  const cases = [
+    ['text/plain;q=0.2, application/json;q=0.8', 'application/json', { response: 'json' }],
+    ['application/json;q=0.2, text/plain;q=0.8', 'text/plain', 'plain text response'],
+    ['application/json;q=0, text/*;q=0.4', 'text/plain', 'plain text response'],
+    ['application/json;q=0, text/plain;q=0', 'text/plain', 'Not Acceptable', 406],
+  ];
+
+  for (const [accept, type, body, status = 200] of cases) {
+    const response = await fetch(`${baseUrl}/api/request-response/negotiate`, { headers: { accept } });
+    assert.equal(response.status, status, accept);
+    assert.equal(response.headers.get('content-type')?.split(';')[0], type, accept);
+    const vary = response.headers.get('vary')?.toLowerCase().split(',').map((name) => name.trim());
+    assert.ok(vary?.includes('accept'), accept);
+    assert.deepEqual(type === 'application/json' ? await response.json() : await response.text(), body, accept);
+  }
+});
 test('unknown paths use the JSON 404 response', async () => {
   const { response, body } = await jsonResponse('/not-a-topic');
   assert.equal(response.status, 404);
