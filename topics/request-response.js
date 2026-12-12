@@ -21,7 +21,7 @@ router.get("/negotiate", (req, res) => {
   res.format({
     "text/plain": () => res.send("plain text response"),
     "application/json": () => res.json({ response: "json" }),
-    default: () => res.status(406).send("Not Acceptable"),
+    default: () => res.status(406).type("text/plain").send("Not Acceptable"),
   });
 });
 
