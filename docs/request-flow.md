@@ -41,6 +41,20 @@ generic message. If headers are already sent, it delegates to Express.
 Some lessons have their own error handlers, so these rules do not describe
 every error response in every router.
 
+## Compare three paths into the error handler
+
+Express 5 catches throws from a synchronous handler and rejections from
+promises returned by a handler, including an `async` function. It does not
+automatically receive an error from a separate scheduled callback; the
+callback must pass its error to `next(error)` or be joined to the returned
+promise. See [Express 5 error handling](https://expressjs.com/en/5x/guide/error-handling/).
+
+| Request under `/api/error-handling` | How the error is forwarded | Response |
+| --- | --- | --- |
+| `GET /boom` | Synchronous throw | 400, lesson message |
+| `GET /boom-async` | Rejected promise returned by the async handler | 500, generic message |
+| `GET /boom-callback` | Scheduled callback calls `next(error)` | 422, lesson message |
+
 ## Verify through the running app
 
 Start the server using the [local lab commands](../README.md#run-the-local-lab).
