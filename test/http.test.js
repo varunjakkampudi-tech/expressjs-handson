@@ -96,6 +96,31 @@ test('malformed JSON is rejected by the request parser', async () => {
   const body = await response.json();
   assert.deepEqual(body, { error: 'Invalid JSON request body' });
 });
+test('logging emits diagnostic status without recording the raw request URL', async () => {
+  const marker = 'synthetic-query-marker';
+  let output = '';
+  const ready = new AbortController();
+  const timeout = AbortSignal.timeout(3000);
+  const collect = (chunk) => {
+    output += chunk;
+    // Both the original development format and the redacted format emit GET
+    // and this response's 500 status on the access-log line.
+    if (output.split('\n').some((line) => /\bGET\b.*\b500\b/.test(line))) ready.abort();
+  };
+  serverProcess.stdout.on('data', collect);
+  try {
+    const emitted = once(AbortSignal.any([ready.signal, timeout]), 'abort');
+    const { response, body } = await jsonResponse(`/api/logging/error-demo?note=${marker}`);
+    assert.equal(response.status, 500);
+    assert.deepEqual(body, { error: 'simulated' });
+    await emitted;
+    assert.ok(ready.signal.aborted, 'access log must include the HTTP method and status');
+    assert.match(output, /"level":"error"/);
+    assert.ok(!output.includes(marker), 'access log must not include raw request URL data');
+  } finally {
+    serverProcess.stdout.off('data', collect);
+  }
+});
 test('expected lesson errors preserve their client-facing status and message', async () => {
   const { response, body } = await jsonResponse('/api/error-handling/boom');
   assert.equal(response.status, 400);
