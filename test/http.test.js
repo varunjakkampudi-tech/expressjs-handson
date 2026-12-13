@@ -106,6 +106,16 @@ test('unexpected async lesson errors use the shared generic JSON response', asyn
   assert.equal(response.status, 500);
   assert.deepEqual(body, { error: 'Internal Server Error' });
 });
+test('a scheduled callback explicitly forwards its error to the shared JSON handler', async () => {
+  const { response, body } = await jsonResponse('/api/error-handling/boom-callback', {
+    signal: AbortSignal.timeout(1500),
+  });
+  assert.equal(response.status, 422);
+  assert.deepEqual(body, { error: 'Callback error example' });
+  const ready = await jsonResponse('/api/error-handling/ok');
+  assert.equal(ready.response.status, 200);
+  assert.deepEqual(ready.body, { status: 'healthy' });
+});
 test('valid signup returns 201 with the submitted data', async () => {
   const payload = { email: 'learner@example.com', age: 18 };
   const { response, body } = await jsonResponse('/api/validation/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });

@@ -40,7 +40,7 @@ request and response semantics, content negotiation, uploads, and error response
 | `GET /api/request-response` | `request-response.js` | Headers, status codes, content negotiation |
 | `GET /api/mvc-pattern` | `mvc-pattern.js` | Controller → service → model layering |
 | `POST /api/validation/signup` | `validation.js` | Input validation middleware |
-| `GET /api/error-handling` | `error-handling.js` | Async wrapper + central error handler |
+| `GET /api/error-handling` | `error-handling.js` | Express 5 promise rejection, callback forwarding, and central error handling |
 | `POST /api/auth/login` | `auth-jwt.js` | JWT issue/verify, role-based guard |
 | `GET /api/security` | `security-hardening.js` | helmet, CORS, XSS/SQLi-safe patterns |
 | `GET /api/rate-limiting` | `rate-limiting.js` | Per-IP request throttling |

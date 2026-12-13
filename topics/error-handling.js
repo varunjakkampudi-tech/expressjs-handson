@@ -1,25 +1,28 @@
-// Topic: Error Handling — async wrapper + a single central error-handling middleware.
+// Topic: Error Handling — Express 5 promise handling and explicit callback forwarding.
 const express = require("express");
 const router = express.Router();
-
-// Wrap async handlers so a rejected promise reaches the error middleware via next()
-const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 class AppError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }
 
-router.get("/ok", asyncHandler(async (req, res) => {
+router.get("/ok", (req, res) => {
   res.json({ status: "healthy" });
-}));
+});
 
-router.get("/boom", asyncHandler(async (req, res) => {
+router.get("/boom", (req, res) => {
   throw new AppError("Something went wrong on purpose", 400);
-}));
+});
 
-router.get("/boom-async", asyncHandler(async (req, res) => {
+// Express 5 forwards rejections from the promise returned by an async handler.
+router.get("/boom-async", async (req, res) => {
   await Promise.reject(new AppError("Async rejection example", 500));
-}));
+});
+
+// A scheduled callback is outside that returned promise. Pass its error to next.
+router.get("/boom-callback", (req, res, next) => {
+  setImmediate(() => next(new AppError("Callback error example", 422)));
+});
 
 // 404 for anything under this router that didn't match
 router.use((req, res) => res.status(404).json({ error: "Not found" }));
