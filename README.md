@@ -45,7 +45,7 @@ request and response semantics, content negotiation, uploads, and error response
 | `GET /api/security` | `security-hardening.js` | helmet, CORS, XSS/SQLi-safe patterns |
 | `GET /api/rate-limiting` | `rate-limiting.js` | Per-IP request throttling |
 | `POST /api/upload/single` | `file-upload.js` | multer file uploads with limits/filters |
-| `GET /api/logging` | `logging.js` | morgan HTTP logs + structured JSON logs |
+| `GET /api/logging` | `logging.js` | morgan method/status/timing + structured JSON events (no raw URL or client IP) |
 
 ## Try it
 
