@@ -269,3 +269,27 @@ test('upload still rejects an oversized file at the existing limit', async () =>
   assert.equal(body.error, 'File too large');
   assert.deepEqual(await readdir(uploadTemp), []);
 });
+
+test('signup rejects blank email values without normalizing submitted data', async () => {
+  for (const email of ['', ' \t ']) {
+    const { response, body } = await jsonResponse('/api/validation/signup', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, age: 13 }),
+    });
+    assert.equal(response.status, 400);
+    assert.deepEqual(body.errors, ['email must not be blank']);
+  }
+});
+
+test('signup rejects fractional, nonfinite and unsafe ages', async () => {
+  for (const age of ['13.5', '1e309', '9007199254740992']) {
+    const { response, body } = await jsonResponse('/api/validation/signup', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: `{"email":"learner@example.com","age":${age}}`,
+    });
+    assert.equal(response.status, 400);
+    assert.deepEqual(body.errors, ['age must be a safe integer']);
+  }
+});

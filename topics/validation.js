@@ -22,6 +22,14 @@ function validate(schema) {
         errors.push(`${field} must be a ${rule.type}`);
         continue; // range checks only apply to values of the expected type
       }
+      if (rule.nonblank && typeof value === "string" && value.trim() === "") {
+        errors.push(`${field} must not be blank`);
+        continue;
+      }
+      if (rule.safeInteger && typeof value === "number" && !Number.isSafeInteger(value)) {
+        errors.push(`${field} must be a safe integer`);
+        continue;
+      }
       if (value !== undefined && rule.min !== undefined && value < rule.min) {
         errors.push(`${field} must be >= ${rule.min}`);
       }
@@ -32,8 +40,8 @@ function validate(schema) {
 }
 
 const signupSchema = {
-  email: { required: true, type: "string" },
-  age: { required: true, type: "number", min: 13 },
+  email: { required: true, type: "string", nonblank: true },
+  age: { required: true, type: "number", safeInteger: true, min: 13 },
 };
 
 router.post("/signup", express.json(), validate(signupSchema), (req, res) => {
