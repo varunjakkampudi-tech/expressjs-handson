@@ -3,7 +3,10 @@ const express = require("express");
 const router = express.Router();
 
 // ---- "model" (in-memory for the demo) ----
-const users = [{ id: 1, name: "Aria", balance: 100 }];
+const users = [
+  { id: 1, name: "Aria", balance: 100 },
+  { id: 2, name: "Devi", balance: 50 },
+];
 
 // ---- service layer: business logic, framework-agnostic, easy to unit test ----
 const userService = {

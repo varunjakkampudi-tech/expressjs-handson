@@ -293,3 +293,30 @@ test('signup rejects fractional, nonfinite and unsafe ages', async () => {
     assert.deepEqual(body.errors, ['age must be a safe integer']);
   }
 });
+
+test('MVC lesson transfers between two seeded users and preserves their total', async () => {
+  const headers = { 'content-type': 'application/json' };
+  const transfer = (amount) => jsonResponse('/api/mvc-pattern/transfer', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ fromId: 1, toId: 2, amount }),
+  });
+  const user = (id) => jsonResponse(`/api/mvc-pattern/users/${id}`);
+
+  const initialFrom = await user(1);
+  assert.equal(initialFrom.response.status, 200);
+  assert.deepEqual(initialFrom.body, { id: 1, name: 'Aria', balance: 100 });
+
+  const { response, body } = await transfer(25);
+  assert.equal(response.status, 200);
+  assert.deepEqual(body, {
+    from: { id: 1, name: 'Aria', balance: 75 },
+    to: { id: 2, name: 'Devi', balance: 75 },
+  });
+
+  const decline = await transfer(80);
+  assert.equal(decline.response.status, 400);
+  assert.deepEqual(decline.body, { error: 'Insufficient funds' });
+  assert.deepEqual((await user(1)).body, body.from);
+  assert.deepEqual((await user(2)).body, body.to);
+});
