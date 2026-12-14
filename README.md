@@ -39,7 +39,7 @@ request and response semantics, content negotiation, uploads, and error response
 | `GET /api/middleware` | `middleware.js` | Custom middleware, execution order, short-circuiting |
 | `GET /api/request-response` | `request-response.js` | Headers, status codes, content negotiation |
 | `GET /api/mvc-pattern` | `mvc-pattern.js` | Controller → service → model layering |
-| `POST /api/validation/signup` | `validation.js` | Input validation middleware |
+| `POST /api/validation/signup` | `validation.js` | Required fields, nonblank email input, and safe-integer age (13 or older) |
 | `GET /api/error-handling` | `error-handling.js` | Express 5 promise rejection, callback forwarding, and central error handling |
 | `POST /api/auth/login` | `auth-jwt.js` | JWT issue/verify, role-based guard |
 | `GET /api/security` | `security-hardening.js` | helmet, CORS, XSS/SQLi-safe patterns |
@@ -48,6 +48,10 @@ request and response semantics, content negotiation, uploads, and error response
 | `GET /api/logging` | `logging.js` | morgan method/status/timing + structured JSON events (no raw URL or client IP) |
 
 ## Try it
+
+The signup lesson checks only that the email input is nonblank, not that it is
+a valid or verified address. It requires a safe integer age of at least 13;
+JSON numbers can still parse to nonfinite or imprecise JavaScript values.
 
 ```bash
 curl http://127.0.0.1:4004/api/routing/users/42?verbose=true
