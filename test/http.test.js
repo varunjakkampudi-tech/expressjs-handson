@@ -320,3 +320,13 @@ test('MVC lesson transfers between two seeded users and preserves their total', 
   assert.deepEqual((await user(1)).body, body.from);
   assert.deepEqual((await user(2)).body, body.to);
 });
+
+test('routing discovery links resolve under the mounted topic', async () => {
+  const { response, body } = await jsonResponse('/api/routing');
+  assert.equal(response.status, 200);
+  assert.equal(body.try[0], '/api/routing/users/42?verbose=true');
+  assert.equal(body.try[1], 'POST /api/routing/users');
+  const demo = await jsonResponse(body.try[0]);
+  assert.equal(demo.response.status, 200);
+  assert.deepEqual(demo.body, { id: '42', verbose: true });
+});

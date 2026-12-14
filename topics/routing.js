@@ -2,7 +2,13 @@
 const express = require("express");
 const router = express.Router();
 
-router.get("/", (req, res) => res.json({ topic: "routing", try: ["/users/42?verbose=true", "POST /users"] }));
+router.get("/", (req, res) => {
+  const usersPath = `${req.baseUrl}/users`;
+  res.json({
+    topic: "routing",
+    try: [`${usersPath}/42?verbose=true`, `POST ${usersPath}`],
+  });
+});
 
 // Route params
 router.get("/users/:id", (req, res) => {
