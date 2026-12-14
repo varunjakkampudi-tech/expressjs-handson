@@ -29,7 +29,7 @@ The [upload lesson](topics/file-upload.js) reads files only to return their name
 
 Run `npm test` from a second terminal or after stopping the lab. The tests start
 their own temporary loopback listeners and cover startup, signup validation,
-request and response semantics, content negotiation, uploads, and error responses.
+request and response semantics, content negotiation, MVC transfers, uploads, and error responses.
 
 ## Topics
 
@@ -38,7 +38,7 @@ request and response semantics, content negotiation, uploads, and error response
 | `GET /api/routing` | `routing.js` | Path/query params, all HTTP verbs, `.route()` chaining |
 | `GET /api/middleware` | `middleware.js` | Custom middleware, execution order, short-circuiting |
 | `GET /api/request-response` | `request-response.js` | Headers, status codes, content negotiation |
-| `GET /api/mvc-pattern` | `mvc-pattern.js` | Controller → service → model layering |
+| [`GET /api/mvc-pattern/users/1`](docs/request-flow.md#mvc-service-example) | `mvc-pattern.js` | Controller → service → model layering |
 | `POST /api/validation/signup` | `validation.js` | Required fields, nonblank email input, and safe-integer age (13 or older) |
 | `GET /api/error-handling` | `error-handling.js` | Express 5 promise rejection, callback forwarding, and central error handling |
 | `POST /api/auth/login` | `auth-jwt.js` | JWT issue/verify, role-based guard |

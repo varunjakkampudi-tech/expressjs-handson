@@ -73,6 +73,25 @@ Expect **200**, **403**, and **201**, respectively. Look at the server
 terminal for the two middleware timing lines. To inspect route discovery and
 baseline HTTP behavior without launching a separate server, run `npm test`.
 
+## MVC service example
+
+In a fresh lab process, the in-memory model seeds Aria (ID 1, balance 100)
+and Devi (ID 2, balance 50). Read their state and transfer 25 example units:
+
+```sh
+curl -i http://127.0.0.1:4004/api/mvc-pattern/users/1
+curl -i http://127.0.0.1:4004/api/mvc-pattern/users/2
+curl -i http://127.0.0.1:4004/api/mvc-pattern/transfer \
+  -H 'Content-Type: application/json' \
+  --data '{"fromId":1,"toId":2,"amount":25}'
+```
+
+The controller parses the HTTP body and delegates to the service. The
+service finds both users, checks the source balance, and updates both model
+records. The response shows balances of 75 and 75; a subsequent attempt to
+transfer 80 returns 400 and leaves both balances unchanged. Restart the lab
+process to restore its initial in-memory state.
+
 ## Lab boundaries
 
 The user-agent check is an example of ordering, not access control. The
