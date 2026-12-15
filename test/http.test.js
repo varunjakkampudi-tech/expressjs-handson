@@ -330,3 +330,22 @@ test('routing discovery links resolve under the mounted topic', async () => {
   assert.equal(demo.response.status, 200);
   assert.deepEqual(demo.body, { id: '42', verbose: true });
 });
+
+test('MVC transfer validates the amount before changing either balance', async () => {
+  const original = await Promise.all([1, 2].map((id) => jsonResponse(`/api/mvc-pattern/users/${id}`)));
+  const transfer = (amount) => jsonResponse('/api/mvc-pattern/transfer', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ fromId: 1, toId: 2, amount }),
+  });
+  for (const amount of [undefined, null, '10', 0, 1.5]) {
+    const invalid = await transfer(amount);
+    assert.equal(invalid.response.status, 400);
+    assert.deepEqual(invalid.body, { error: 'Amount must be a positive whole number' });
+  }
+  const unchanged = await Promise.all([1, 2].map((id) => jsonResponse(`/api/mvc-pattern/users/${id}`)));
+  assert.deepEqual(unchanged.map(({ body }) => body), original.map(({ body }) => body));
+  const valid = await transfer(10);
+  assert.equal(valid.response.status, 200);
+  assert.equal(valid.body.from.balance, original[0].body.balance - 10);
+  assert.equal(valid.body.to.balance, original[1].body.balance + 10);
+});
