@@ -16,6 +16,9 @@ const userService = {
     return user;
   },
   transfer(fromId, toId, amount) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      throw Object.assign(new Error("Amount must be a positive whole number"), { status: 400 });
+    }
     const from = this.findById(fromId);
     const to = this.findById(toId);
     if (from.balance < amount) throw Object.assign(new Error("Insufficient funds"), { status: 400 });
